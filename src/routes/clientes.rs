@@ -39,3 +39,18 @@ pub async fn cadastrar_cliente(
         Err(_) => Err(StatusCode::CONFLICT),
     }
 }
+
+pub async fn listar_clientes(
+    State(pool): State<SqlitePool>,
+) -> Result<Json<Vec<(i64, String, String)>>, StatusCode> {
+     println!("GET /clientes foi chamado");
+    let clientes = sqlx::query_as::<_, (i64, String, String)>(
+        "SELECT id, nome, cpf FROM clientes"
+        
+    )
+    .fetch_all(&pool)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    Ok(Json(clientes))
+}

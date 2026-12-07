@@ -16,10 +16,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Configura as rotas
     let app = Router::new()
         .route("/", get(|| async { "TigerBank" }))
-        .route(
-            "/clientes",
-            post(routes::clientes::cadastrar_cliente),
-        )
+       .route(
+    "/clientes",
+    get(routes::clientes::listar_clientes)
+     .post(routes::clientes::cadastrar_cliente),
+)
         .with_state(pool);
 
     // Inicia o servidor
