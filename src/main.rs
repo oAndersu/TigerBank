@@ -21,6 +21,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     get(routes::clientes::listar_clientes)
      .post(routes::clientes::cadastrar_cliente),
 )
+       .route(
+    "/contas",
+    post(routes::contas::abrir_conta),
+)
         .with_state(pool);
 
     // Inicia o servidor

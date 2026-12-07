@@ -4,8 +4,9 @@ use sqlx::SqlitePool;
 
 pub async fn connect_db() -> Result<SqlitePool, sqlx::Error> {
     let options = SqliteConnectOptions::new()
-        .filename("banco.db")
-        .create_if_missing(true);
+       .filename("/home/anderson/Projetos/Tigerbank/banco.db")
+        .create_if_missing(true)
+        .foreign_keys(true);
 
     let pool = SqlitePoolOptions::new()
         .max_connections(5)
@@ -19,6 +20,18 @@ pub async fn connect_db() -> Result<SqlitePool, sqlx::Error> {
             cpf TEXT NOT NULL UNIQUE
         )"
     )
+    .execute(&pool)
+    .await?;
+
+    sqlx::query(
+    "CREATE TABLE IF NOT EXISTS contas (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        cliente_id INTEGER NOT NULL,
+        saldo REAL NOT NULL DEFAULT 0.0,
+        FOREIGN KEY (cliente_id) REFERENCES clientes(id)
+    )"
+)
+
     .execute(&pool)
     .await?;
 
