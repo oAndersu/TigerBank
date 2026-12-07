@@ -1,32 +1,28 @@
 
-use axum::{routing::get, Router};
-use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
-use std::str::FromStr;
+mod database;
+mod models;
+mod routes;
+
+use axum::{
+    routing::{get, post},
+    Router,
+};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let options = SqliteConnectOptions::from_str("sqlite:banco.db")?
-        .create_if_missing(true);
+    // Conecta ao banco e cria a tabela
+    let pool = database::connect_db().await?;
 
-    let pool = SqlitePoolOptions::new()
-        .max_connections(5)
-        .connect_with(options)
-        .await?;
-
-    sqlx::query(
-        "CREATE TABLE IF NOT EXISTS clientes (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            nome TEXT NOT NULL,
-            cpf TEXT NOT NULL UNIQUE
-        )"
-    )
-    .execute(&pool)
-    .await?;
-
+    // Configura as rotas
     let app = Router::new()
         .route("/", get(|| async { "TigerBank" }))
+        .route(
+            "/clientes",
+            post(routes::clientes::cadastrar_cliente),
+        )
         .with_state(pool);
 
+    // Inicia o servidor
     let listener = tokio::net::TcpListener::bind("127.0.0.1:3000")
         .await?;
 
