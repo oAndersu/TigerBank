@@ -1,13 +1,13 @@
-
 use axum::{
     extract::State,
     http::StatusCode,
+    Extension,
     Json,
 };
 
 use serde::Serialize;
 use sqlx::SqlitePool;
-
+use crate::routes::auth::AuthUser;
 use crate::models::transferencia::NovaTransferencia;
 
 #[derive(Serialize)]
@@ -17,6 +17,7 @@ pub struct RespostaTransferencia {
 
 pub async fn transferir(
     State(pool): State<SqlitePool>,
+    Extension(usuario): Extension<AuthUser>,
     Json(dados): Json<NovaTransferencia>,
 ) -> Result<(StatusCode, Json<RespostaTransferencia>), StatusCode> {
     // Validações iniciais
@@ -35,17 +36,21 @@ pub async fn transferir(
         .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
     // Verifica a conta de origem
-    let saldo_origem = sqlx::query_scalar::<_, f64>(
-        "SELECT saldo FROM contas WHERE id = ?"
-    )
+    let origem = sqlx::query_as::<_, (i64, f64)>(
+    "SELECT cliente_id, saldo FROM contas WHERE id = ?"
+)
     .bind(dados.conta_origem)
     .fetch_optional(&mut *tx)
     .await
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let saldo_origem =
-        saldo_origem.ok_or(StatusCode::NOT_FOUND)?;
+    let (cliente_id, saldo_origem) =
+    origem.ok_or(StatusCode::NOT_FOUND)?;
 
+    // Verifica se o usuário é dono da conta
+    if cliente_id != usuario.cliente_id {
+    return Err(StatusCode::FORBIDDEN);
+}
     // Verifica a conta de destino
     let destino = sqlx::query_scalar::<_, i64>(
         "SELECT id FROM contas WHERE id = ?"

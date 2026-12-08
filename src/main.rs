@@ -6,6 +6,7 @@ mod routes;
 use axum::{
     routing::{get, post},
     Router,
+    middleware,
 };
 
 #[tokio::main]
@@ -21,23 +22,27 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     get(routes::clientes::listar_clientes)
      .post(routes::clientes::cadastrar_cliente),
 )
-       .route(
+     .route(
     "/contas",
-    post(routes::contas::abrir_conta),
+    post(routes::contas::abrir_conta)
+        .route_layer(middleware::from_fn(routes::auth::autenticar)),
 )
 
-       .route(
+     .route(
     "/contas/{id}",
-    get(routes::contas::consultar_conta),
+    get(routes::contas::consultar_conta)
+        .route_layer(middleware::from_fn(routes::auth::autenticar)),
 )
        .route(
     "/transferencias",
-    post(routes::transferencias::transferir),
+    post(routes::transferencias::transferir)
+        .route_layer(middleware::from_fn(routes::auth::autenticar)),
 )
 
-       .route(
+   .route(
     "/contas/{id}/movimentacoes",
-    get(routes::movimentacoes::listar_movimentacoes),
+    get(routes::movimentacoes::listar_movimentacoes)
+        .route_layer(middleware::from_fn(routes::auth::autenticar)),
 )
        .route(
     "/usuarios",
@@ -47,6 +52,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     "/login",
     post(routes::login::login),
 )
+
 
         .with_state(pool);
 

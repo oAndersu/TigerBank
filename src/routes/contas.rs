@@ -1,6 +1,8 @@
+
 use axum::{
-    extract::State,
+    extract::{Path, State},
     http::StatusCode,
+    Extension,
     Json,
 };
 
@@ -11,10 +13,18 @@ use crate::models::{
     nova_conta::NovaConta,
 };
 
+use crate::routes::auth::AuthUser;
+
 pub async fn abrir_conta(
     State(pool): State<SqlitePool>,
+    Extension(usuario): Extension<AuthUser>,
     Json(nova_conta): Json<NovaConta>,
 ) -> Result<(StatusCode, Json<Conta>), StatusCode> {
+
+    if nova_conta.cliente_id != usuario.cliente_id {
+        return Err(StatusCode::FORBIDDEN);
+    }
+
     // Verifica se o cliente existe
     let cliente = sqlx::query_scalar::<_, i64>(
         "SELECT id FROM clientes WHERE id = ?"
@@ -48,20 +58,37 @@ pub async fn abrir_conta(
 
 pub async fn consultar_conta(
     State(pool): State<SqlitePool>,
-    axum::extract::Path(id): axum::extract::Path<i64>,
+    Extension(usuario): Extension<AuthUser>,
+    Path(id): Path<i64>,
 ) -> Result<Json<Conta>, StatusCode> {
-    let resultado = sqlx::query_as::<_, (i64, i64, f64)>(
-        "SELECT id, cliente_id, saldo
-         FROM contas
-         WHERE id = ?"
+    // Busca o proprietário da conta
+    let dono = sqlx::query_scalar::<_, i64>(
+        "SELECT cliente_id FROM contas WHERE id = ?"
     )
     .bind(id)
     .fetch_optional(&pool)
     .await
     .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
 
-    let (id, cliente_id, saldo) =
-        resultado.ok_or(StatusCode::NOT_FOUND)?;
+    let dono = dono.ok_or(StatusCode::NOT_FOUND)?;
+
+    // Verifica se a conta pertence ao usuário autenticado
+    if dono != usuario.cliente_id {
+        return Err(StatusCode::FORBIDDEN);
+    }
+
+    // Consulta os dados da conta
+    let resultado = sqlx::query_as::<_, (i64, i64, f64)>(
+        "SELECT id, cliente_id, saldo
+         FROM contas
+         WHERE id = ?"
+    )
+    .bind(id)
+    .fetch_one(&pool)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    let (id, cliente_id, saldo) = resultado;
 
     let conta = Conta {
         id,
