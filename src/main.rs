@@ -10,10 +10,10 @@ use axum::{
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Conecta ao banco e cria a tabela
+    dotenvy::dotenv().ok();
+    
     let pool = database::connect_db().await?;
 
-    // Configura as rotas
     let app = Router::new()
         .route("/", get(|| async { "TigerBank" }))
        .route(
@@ -39,7 +39,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     "/contas/{id}/movimentacoes",
     get(routes::movimentacoes::listar_movimentacoes),
 )
-
+       .route(
+    "/usuarios",
+    post(routes::usuarios::cadastrar_usuario),
+)
+       .route(
+    "/login",
+    post(routes::login::login),
+)
 
         .with_state(pool);
 

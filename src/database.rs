@@ -24,6 +24,18 @@ pub async fn connect_db() -> Result<SqlitePool, sqlx::Error> {
     .await?;
 
     sqlx::query(
+    "CREATE TABLE IF NOT EXISTS usuarios (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        cliente_id INTEGER NOT NULL UNIQUE,
+        senha_hash TEXT NOT NULL,
+        FOREIGN KEY (cliente_id) REFERENCES clientes(id)
+    )"
+)
+.execute(&pool)
+.await?;
+
+
+    sqlx::query(
     "CREATE TABLE IF NOT EXISTS contas (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         cliente_id INTEGER NOT NULL,
