@@ -45,3 +45,29 @@ pub async fn abrir_conta(
 
     Ok((StatusCode::CREATED, Json(conta)))
 }
+
+pub async fn consultar_conta(
+    State(pool): State<SqlitePool>,
+    axum::extract::Path(id): axum::extract::Path<i64>,
+) -> Result<Json<Conta>, StatusCode> {
+    let resultado = sqlx::query_as::<_, (i64, i64, f64)>(
+        "SELECT id, cliente_id, saldo
+         FROM contas
+         WHERE id = ?"
+    )
+    .bind(id)
+    .fetch_optional(&pool)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    let (id, cliente_id, saldo) =
+        resultado.ok_or(StatusCode::NOT_FOUND)?;
+
+    let conta = Conta {
+        id,
+        cliente_id,
+        saldo,
+    };
+
+    Ok(Json(conta))
+}
