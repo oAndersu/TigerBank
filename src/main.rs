@@ -30,6 +30,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     "/contas/{id}",
     get(routes::contas::consultar_conta),
 )
+       .route(
+    "/transferencias",
+    post(routes::transferencias::transferir),
+)
 
         .with_state(pool);
 

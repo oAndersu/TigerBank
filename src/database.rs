@@ -31,11 +31,25 @@ pub async fn connect_db() -> Result<SqlitePool, sqlx::Error> {
         FOREIGN KEY (cliente_id) REFERENCES clientes(id)
     )"
 )
-
     .execute(&pool)
     .await?;
-
+    
     println!("Banco de dados conectado!");
+
+sqlx::query(
+    "CREATE TABLE IF NOT EXISTS movimentacoes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        conta_origem INTEGER NOT NULL,
+        conta_destino INTEGER NOT NULL,
+        valor REAL NOT NULL,
+        data TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (conta_origem) REFERENCES contas(id),
+        FOREIGN KEY (conta_destino) REFERENCES contas(id)
+    )"
+)
+.execute(&pool)
+.await?;
+
 
     Ok(pool)
 }
