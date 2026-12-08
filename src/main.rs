@@ -35,6 +35,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     post(routes::transferencias::transferir),
 )
 
+       .route(
+    "/contas/{id}/movimentacoes",
+    get(routes::movimentacoes::listar_movimentacoes),
+)
+
+
         .with_state(pool);
 
     // Inicia o servidor
