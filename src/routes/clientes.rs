@@ -5,13 +5,13 @@ use axum::{
     Json,
 };
 use sqlx::SqlitePool;
-
+use serde_json::json;
 use crate::models::cliente::NovoCliente;
 
 pub async fn cadastrar_cliente(
     State(pool): State<SqlitePool>,
     Json(cliente): Json<NovoCliente>,
-) -> Result<(StatusCode, String), StatusCode> {
+) -> Result<(StatusCode, Json<serde_json::Value>), StatusCode> {
     if cliente.nome.trim().is_empty() {
         return Err(StatusCode::BAD_REQUEST);
     }
@@ -31,13 +31,16 @@ pub async fn cadastrar_cliente(
     .execute(&pool)
     .await;
 
-    match resultado {
-        Ok(_) => Ok((
-            StatusCode::CREATED,
-            "Cliente cadastrado com sucesso!".to_string(),
-        )),
-        Err(_) => Err(StatusCode::CONFLICT),
-    }
+  match resultado {
+    Ok(resultado) => Ok((
+        StatusCode::CREATED,
+        Json(json!({
+            "cliente_id": resultado.last_insert_rowid(),
+            "mensagem": "Cliente cadastrado com sucesso!"
+        })),
+    )),
+    Err(_) => Err(StatusCode::CONFLICT),
+}
 }
 
 pub async fn listar_clientes(

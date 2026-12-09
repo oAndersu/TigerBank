@@ -98,3 +98,29 @@ pub async fn consultar_conta(
 
     Ok(Json(conta))
 }
+pub async fn listar_minhas_contas(
+    State(pool): State<SqlitePool>,
+    Extension(usuario): Extension<AuthUser>,
+) -> Result<Json<Vec<Conta>>, StatusCode> {
+
+    let contas = sqlx::query_as::<_, (i64, i64, f64)>(
+        "SELECT id, cliente_id, saldo
+         FROM contas
+         WHERE cliente_id = ?
+         ORDER BY id"
+    )
+    .bind(usuario.cliente_id)
+    .fetch_all(&pool)
+    .await
+    .map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+
+    let contas = contas.into_iter()
+        .map(|(id, cliente_id, saldo)| Conta {
+            id,
+            cliente_id,
+            saldo,
+        })
+        .collect();
+
+    Ok(Json(contas))
+}

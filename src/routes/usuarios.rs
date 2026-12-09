@@ -56,18 +56,18 @@ pub async fn cadastrar_usuario(
     .execute(&pool)
     .await;
 
-    match resultado {
-        Ok(_) => Ok((
-            StatusCode::CREATED,
-            Json(RespostaUsuario {
-                mensagem: "Usuário cadastrado com sucesso!".to_string(),
-            }),
-        )),
-        Err(sqlx::Error::Database(erro))
-            if erro.is_unique_violation() =>
-        {
-            Err(StatusCode::CONFLICT)
-        }
-        Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+ match resultado {
+    Ok(_) => Ok((
+        StatusCode::CREATED,
+        Json(RespostaUsuario {
+            mensagem: "Usuário cadastrado com sucesso!".to_string(),
+        }),
+    )),
+    Err(sqlx::Error::Database(erro))
+        if erro.is_unique_violation() =>
+    {
+        Err(StatusCode::CONFLICT)
     }
+    Err(_) => Err(StatusCode::INTERNAL_SERVER_ERROR),
+}
 }

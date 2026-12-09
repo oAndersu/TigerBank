@@ -8,7 +8,7 @@ use axum::{
     Router,
     middleware,
 };
-
+use tower_http::services::ServeDir;
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
     dotenvy::dotenv().ok();
@@ -16,7 +16,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let pool = database::connect_db().await?;
 
     let app = Router::new()
-        .route("/", get(|| async { "TigerBank" }))
+        .fallback_service(ServeDir::new("frontend"))
        .route(
     "/clientes",
     get(routes::clientes::listar_clientes)
@@ -25,6 +25,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
      .route(
     "/contas",
     post(routes::contas::abrir_conta)
+        .get(routes::contas::listar_minhas_contas)
         .route_layer(middleware::from_fn(routes::auth::autenticar)),
 )
 
